@@ -1,0 +1,236 @@
+import { SimulationStatus, SimulationTrack } from '@/src/types';
+
+/**
+ * Lifecycle status of an individual workplace task inside a simulation.
+ */
+export enum EngineTaskStatus {
+  Pending = 'pending',
+  InProgress = 'in_progress',
+  Completed = 'completed',
+  Blocked = 'blocked',
+}
+
+/**
+ * Priority level assigned to a simulation task.
+ */
+export enum TaskPriority {
+  Low = 'low',
+  Medium = 'medium',
+  High = 'high',
+  Urgent = 'urgent',
+}
+
+/**
+ * Declarative trigger condition determining when a ScenarioEvent activates.
+ */
+export type ScenarioTrigger =
+  | {
+      readonly type: 'on_start';
+    }
+  | {
+      readonly type: 'time';
+      readonly atMinutesFromStart: number;
+    }
+  | {
+      readonly type: 'task_completed';
+      readonly taskId: string;
+    }
+  | {
+      readonly type: 'action_selected';
+      readonly eventId: string;
+      readonly actionId: string;
+    }
+  | {
+      readonly type: 'app_action';
+      readonly appId: string;
+      readonly actionKey: string;
+    };
+
+/**
+ * Selectable student response or decision within a ScenarioEvent.
+ */
+export interface ScenarioAction {
+  readonly id: string;
+  readonly label: string;
+  readonly description: string;
+  readonly requiresRationale?: boolean;
+}
+
+/**
+ * Deterministic consequence produced when a student selects a ScenarioAction.
+ */
+export interface ScenarioConsequence {
+  readonly actionId: string;
+  readonly summary: string;
+  readonly completeTaskIds?: readonly string[];
+  readonly activateTaskIds?: readonly string[];
+  readonly evidenceSummary: string;
+  readonly evidenceType: 'document' | 'message' | 'decision' | 'log';
+  readonly criteriaIds: readonly string[];
+  readonly pointsAwarded: number;
+}
+
+/**
+ * Branching rule evaluated after an action is chosen in an event.
+ */
+export interface ScenarioNextEventRule {
+  readonly whenActionId: string;
+  readonly targetEventId: string;
+  readonly requiredCompletedTaskId?: string;
+}
+
+/**
+ * Criterion inside a scenario's deterministic assessment rubric.
+ */
+export interface RubricCriterion {
+  readonly id: string;
+  readonly title: string;
+  readonly competencyCode: string;
+  readonly maxPoints: number;
+}
+
+/**
+ * Completion condition rules governing when a simulation session may complete.
+ */
+export interface ScenarioCompletionConditions {
+  readonly requiredTaskIds: readonly string[];
+  readonly minimumEvidenceCount: number;
+}
+
+/**
+ * Declarative task blueprint defined inside a Scenario.
+ */
+export interface ScenarioTaskDefinition {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly priority: TaskPriority;
+  readonly assignedBy: string;
+  readonly dueMinutesFromStart: number;
+  readonly startActive?: boolean;
+  readonly evidenceRequirements: readonly string[];
+  readonly completionActionIds?: readonly string[];
+  readonly maxPoints: number;
+}
+
+/**
+ * Declarative event node inside a Scenario supporting context, actions, consequences,
+ * evidence generation, rubric criteria, and branching transitions.
+ */
+export interface ScenarioEvent {
+  readonly id: string;
+  readonly title: string;
+  readonly sender: string;
+  readonly trigger: ScenarioTrigger;
+  readonly context: string;
+  readonly availableActions: readonly ScenarioAction[];
+  readonly consequences: readonly ScenarioConsequence[];
+  readonly evidenceRequirements: readonly string[];
+  readonly assessmentCriteria: readonly string[];
+  readonly nextEventRules: readonly ScenarioNextEventRule[];
+}
+
+/**
+ * Complete declarative simulation scenario definition validated with Zod.
+ */
+export interface Scenario {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly track: SimulationTrack;
+  readonly role: string;
+  readonly company: string;
+  readonly manager: string;
+  readonly simulatedStartTime: string;
+  readonly simulatedEndTime: string;
+  readonly initialTasks: readonly ScenarioTaskDefinition[];
+  readonly events: readonly ScenarioEvent[];
+  readonly assessmentRubric: readonly RubricCriterion[];
+  readonly completionConditions: ScenarioCompletionConditions;
+}
+
+/**
+ * Live runtime task record tracked inside an active simulation session.
+ */
+export interface SimulationTaskState {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly status: EngineTaskStatus;
+  readonly priority: TaskPriority;
+  readonly assignedBy: string;
+  readonly dueAt: string;
+  readonly evidenceRequirements: readonly string[];
+  readonly completionActionIds: readonly string[];
+  readonly maxPoints: number;
+  readonly completedAt?: string;
+}
+
+/**
+ * Recorded decision submitted by a student during an event.
+ */
+export interface RecordedStudentDecision {
+  readonly eventId: string;
+  readonly actionId: string;
+  readonly rationale?: string;
+  readonly consequenceSummary: string;
+  readonly simulatedTimestamp: string;
+}
+
+/**
+ * Captured evidence artifact generated by actions or task submissions.
+ */
+export interface SimulationEvidenceRecord {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly studentId: string;
+  readonly sourceEventId?: string;
+  readonly sourceTaskId?: string;
+  readonly artifactType: 'document' | 'message' | 'decision' | 'log';
+  readonly summary: string;
+  readonly simulatedTimestamp: string;
+  readonly createdAt: string;
+}
+
+/**
+ * Chronological history log entry recording simulation clock, task, event, and lifecycle transitions.
+ */
+export interface SimulationHistoryEntry {
+  readonly id: string;
+  readonly kind: 'lifecycle' | 'clock' | 'task' | 'event' | 'action' | 'evidence';
+  readonly summary: string;
+  readonly simulatedTimestamp: string;
+  readonly realTimestamp: string;
+}
+
+/**
+ * Complete persisted state of a student's simulation engine run.
+ */
+export interface EngineSimulationState {
+  readonly sessionId: string;
+  readonly scenarioId: string;
+  readonly studentId: string;
+  readonly classGroupId: string;
+  readonly track: SimulationTrack;
+  readonly scenarioTitle: string;
+  readonly companyName: string;
+  readonly roleTitle: string;
+  readonly managerName: string;
+  readonly status: SimulationStatus;
+  readonly simulatedStartTime: string;
+  readonly simulatedEndTime: string;
+  readonly simulatedCurrentTime: string;
+  readonly tasks: readonly SimulationTaskState[];
+  readonly triggeredEventIds: readonly string[];
+  readonly activeEventIds: readonly string[];
+  readonly resolvedEventIds: readonly string[];
+  readonly decisions: readonly RecordedStudentDecision[];
+  readonly evidence: readonly SimulationEvidenceRecord[];
+  readonly criteriaScores: Readonly<Record<string, number>>;
+  readonly history: readonly SimulationHistoryEntry[];
+  readonly scoreReleased: boolean;
+  readonly startedAt: string;
+  readonly updatedAt: string;
+  readonly completedAt?: string;
+  readonly submittedAt?: string;
+}

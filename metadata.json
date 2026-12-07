@@ -1,0 +1,6 @@
+{
+  "name": "WORKSIM",
+  "description": "From Classroom Skills to Workplace Readiness — A workplace simulation and competency assessment platform for students, teachers, and administrators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
